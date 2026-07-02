@@ -248,6 +248,27 @@ function Dashboard({ user, onLogout }) {
   async function handleDownload(reel) {
     try {
       await api.downloadReel(selectedId, reel.id, `reel-${reel.id}.mp4`);
+      await loadCreatorData(selectedId);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleToggleDownloaded(reel) {
+    try {
+      await api.setDownloaded(selectedId, reel.id, !reel.downloaded);
+      await loadCreatorData(selectedId);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleDelete(reel) {
+    if (!window.confirm('Dieses Reel wirklich l\u00f6schen? Das kann nicht r\u00fcckg\u00e4ngig gemacht werden.')) return;
+    try {
+      await api.deleteReel(selectedId, reel.id);
+      await loadCreatorData(selectedId);
+      await loadCreators();
     } catch (err) {
       setError(err.message);
     }
@@ -315,24 +336,53 @@ function Dashboard({ user, onLogout }) {
                 )}
                 {reels.map((reel) => (
                   <div key={reel.id} className="reel-card">
-                    <div
-                      className="reel-thumb"
-                      style={{ background: selCol.bg, color: selCol.text }}
-                    >
-                      {reel.status === 'DONE' && '\u25b6'}
+                    <div className="reel-thumb" style={{ background: selCol.bg, color: selCol.text }}>
+                      {reel.status === 'DONE' && (
+                        <video
+                          src={`${API_URL}/files/${reel.file_path}`}
+                          controls
+                          preload="metadata"
+                          title={reel.prompt_used || ''}
+                        />
+                      )}
                       {reel.status === 'GENERATING' && <span className="spinner" />}
                       {reel.status === 'FAILED' && '\u26a0'}
                     </div>
                     <div className="reel-info">
-                      <div className="reel-time">{formatTime(reel.created_at)}</div>
+                      <div className="reel-time-row">
+                        <div className="reel-time">{formatTime(reel.created_at)}</div>
+                        {reel.status === 'DONE' && (
+                          <button
+                            className={`downloaded-badge ${reel.downloaded ? 'yes' : 'no'}`}
+                            onClick={() => handleToggleDownloaded(reel)}
+                            title="Klicken zum Umschalten"
+                          >
+                            {reel.downloaded ? '\u2713 Heruntergeladen' : 'Nicht heruntergeladen'}
+                          </button>
+                        )}
+                      </div>
                       {reel.status === 'DONE' && (
-                        <button onClick={() => handleDownload(reel)}>Download</button>
+                        <div className="reel-actions">
+                          <button onClick={() => handleDownload(reel)}>Download</button>
+                          {user.role === 'OWNER' && (
+                            <button className="danger" onClick={() => handleDelete(reel)}>
+                              Löschen
+                            </button>
+                          )}
+                        </div>
                       )}
                       {reel.status === 'GENERATING' && <span className="status-pill">Wird generiert...</span>}
                       {reel.status === 'FAILED' && (
-                        <span className="status-pill error" title={reel.error_message}>
-                          Fehlgeschlagen
-                        </span>
+                        <div className="reel-actions">
+                          <span className="status-pill error" title={reel.error_message}>
+                            Fehlgeschlagen
+                          </span>
+                          {user.role === 'OWNER' && (
+                            <button className="danger" onClick={() => handleDelete(reel)}>
+                              Löschen
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

@@ -1,3 +1,5 @@
+// Basis-Adresse des Backends. Wird beim Bauen (Build) aus der Environment
+// Variable VITE_API_URL eingesetzt (siehe .env.example / Render Settings).
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 function getToken() {
@@ -41,6 +43,7 @@ async function request(path, { method = 'GET', body, isFormData = false } = {}) 
 }
 
 export const api = {
+  // --- Auth ---
   async login(email, password) {
     const data = await request('/auth/login', { method: 'POST', body: { email, password } });
     setToken(data.token);
@@ -64,6 +67,7 @@ export const api = {
     return request('/auth/employees');
   },
 
+  // --- Creators ---
   async listCreators() {
     return request('/creators');
   },
@@ -74,6 +78,7 @@ export const api = {
     return request(`/creators/${id}`, { method: 'DELETE' });
   },
 
+  // --- Images ---
   async listImages(creatorId) {
     return request(`/creators/${creatorId}/images`);
   },
@@ -83,6 +88,7 @@ export const api = {
     return request(`/creators/${creatorId}/images`, { method: 'POST', body: formData, isFormData: true });
   },
 
+  // --- Reels ---
   async listReels(creatorId) {
     return request(`/reels/${creatorId}`);
   },
