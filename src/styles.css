@@ -435,6 +435,31 @@ button.secondary {
   overflow: hidden;
   background: #1a1816;
   border: 1px solid #2a2622;
+  position: relative;
+}
+
+.regen-btn {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f2efe9;
+  border-radius: 6px;
+  padding: 4px 0;
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.image-thumb:hover .regen-btn {
+  opacity: 1;
+}
+
+.regen-btn:disabled {
+  opacity: 1;
+  color: #8b857a;
 }
 
 .image-thumb img {

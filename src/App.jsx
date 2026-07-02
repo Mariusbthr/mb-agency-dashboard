@@ -188,6 +188,7 @@ function Dashboard({ user, onLogout }) {
   const [reels, setReels] = useState([]);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [regeneratingId, setRegeneratingId] = useState(null);
   const [error, setError] = useState('');
 
   const loadCreators = useCallback(async () => {
@@ -242,6 +243,20 @@ function Dashboard({ user, onLogout }) {
     } finally {
       setUploading(false);
       e.target.value = '';
+    }
+  }
+
+  async function handleRegenerate(img) {
+    setRegeneratingId(img.id);
+    setError('');
+    try {
+      await api.generateReel(selectedId, img.id);
+      await loadCreatorData(selectedId);
+      await loadCreators();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRegeneratingId(null);
     }
   }
 
@@ -394,6 +409,14 @@ function Dashboard({ user, onLogout }) {
                 {images.map((img) => (
                   <div className="image-thumb" key={img.id}>
                     <img src={`${API_URL}/files/${img.file_path}`} alt="" />
+                    <button
+                      className="regen-btn"
+                      onClick={() => handleRegenerate(img)}
+                      disabled={regeneratingId === img.id}
+                      title="Weiteres Reel aus diesem Bild generieren"
+                    >
+                      {regeneratingId === img.id ? '...' : '+ Reel'}
+                    </button>
                   </div>
                 ))}
               </div>
