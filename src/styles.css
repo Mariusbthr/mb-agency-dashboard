@@ -19,6 +19,11 @@ button {
   font-size: 13px;
 }
 
+.muted.small {
+  font-size: 11px;
+  margin: 0;
+}
+
 /* --- Login --- */
 .login-screen {
   min-height: 100vh;
@@ -108,6 +113,10 @@ button {
   font-size: 13px;
 }
 
+.error-box.top-level {
+  margin: 14px 24px 0;
+}
+
 .hint-box {
   background: #242220;
   color: #b8b2a5;
@@ -127,6 +136,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   padding: 12px 24px;
   border-bottom: 1px solid #2a2622;
   background: #1a1816;
@@ -148,6 +159,29 @@ button {
   font-size: 11px;
   color: #8b857a;
   line-height: 1.2;
+}
+
+.view-switch {
+  display: flex;
+  gap: 4px;
+  background: #131211;
+  border: 1px solid #2a2622;
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.view-switch button {
+  background: transparent;
+  border: none;
+  color: #b8b2a5;
+  border-radius: 7px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.view-switch button.active {
+  background: #7f77dd;
+  color: #fff;
 }
 
 .topbar-right {
@@ -474,6 +508,157 @@ button.secondary {
   font-size: 14px;
   padding: 40px 0;
   text-align: center;
+}
+
+/* --- Bewegungs-Video-Bibliothek --- */
+.motion-upload-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.motion-upload-form input[type='text'],
+.motion-upload-form input:not([type='file']) {
+  background: #242220;
+  border: 1px solid #3a362f;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #f2efe9;
+  font-size: 13px;
+}
+
+.motion-upload-form input[type='file'] {
+  color: #b8b2a5;
+  font-size: 13px;
+}
+
+.motion-upload-form button {
+  background: #7f77dd;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.motion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.motion-card {
+  border: 1px solid #2a2622;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1a1816;
+  padding-bottom: 10px;
+}
+
+.motion-card video {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  background: #000;
+  display: block;
+}
+
+.motion-info {
+  padding: 8px 10px 4px;
+}
+
+.motion-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.motion-tag {
+  display: inline-block;
+  font-size: 11px;
+  color: #b8b2a5;
+  background: #242220;
+  border-radius: 6px;
+  padding: 2px 7px;
+  margin-top: 4px;
+}
+
+.motion-card button.danger {
+  margin: 6px 10px 0;
+  background: transparent;
+  border: 1px solid #791f1f;
+  color: #f09595;
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 12px;
+  width: calc(100% - 20px);
+}
+
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.trend-card {
+  border: 1px solid #2a2622;
+  border-radius: 12px;
+  background: #1a1816;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trend-style {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.trend-desc {
+  font-size: 13px;
+  color: #d8d2c8;
+}
+
+.trend-meta {
+  font-size: 12px;
+  color: #8b857a;
+}
+
+/* --- Reel-Rezept-Box (ASSIGNED-Status) --- */
+.recipe-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #201e1b;
+  border: 1px solid #2a2622;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.recipe-title {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.recipe-text {
+  font-family: inherit;
+  white-space: pre-wrap;
+  font-size: 11px;
+  color: #b8b2a5;
+  margin: 0;
+}
+
+.upload-btn.small {
+  background: #7f77dd;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
 }
 
 /* --- Modal --- */

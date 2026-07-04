@@ -92,8 +92,13 @@ export const api = {
   async listReels(creatorId) {
     return request(`/reels/${creatorId}`);
   },
-  async generateReel(creatorId, imageId) {
-    return request(`/reels/${creatorId}/generate`, { method: 'POST', body: { imageId } });
+  async assignReel(creatorId, imageId) {
+    return request(`/reels/${creatorId}/assign`, { method: 'POST', body: { imageId } });
+  },
+  async uploadFinishedReel(creatorId, reelId, file) {
+    const formData = new FormData();
+    formData.append('video', file);
+    return request(`/reels/${creatorId}/${reelId}/upload`, { method: 'POST', body: formData, isFormData: true });
   },
   async deleteReel(creatorId, reelId) {
     return request(`/reels/${creatorId}/${reelId}`, { method: 'DELETE' });
@@ -116,6 +121,29 @@ export const api = {
     a.click();
     a.remove();
     window.URL.revokeObjectURL(url);
+  },
+
+  // --- Bewegungs-Videos (Vorlagen fuer den manuellen Face-Swap) ---
+  async listMotionVideos() {
+    return request('/motion-videos');
+  },
+  async uploadMotionVideo(file, name, styleTag) {
+    const formData = new FormData();
+    formData.append('video', file);
+    formData.append('name', name);
+    formData.append('styleTag', styleTag);
+    return request('/motion-videos', { method: 'POST', body: formData, isFormData: true });
+  },
+  async deleteMotionVideo(id) {
+    return request(`/motion-videos/${id}`, { method: 'DELETE' });
+  },
+
+  // --- Trend-Rezepte ---
+  async listTrends() {
+    return request('/trends');
+  },
+  async refreshTrends() {
+    return request('/trends/refresh', { method: 'POST' });
   },
 };
 

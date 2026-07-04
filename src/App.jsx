@@ -21,7 +21,7 @@ function formatTime(iso) {
   const d = new Date(iso.replace(' ', 'T') + 'Z');
   return (
     d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }) +
-    ' \u00b7 ' +
+    ' · ' +
     d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
   );
 }
@@ -181,14 +181,150 @@ function EmployeeModal({ onClose, onCreate }) {
   );
 }
 
+// Upload-Button fuer das fertige, manuell per Face-Swap erstellte Reel-Video.
+function ReelUploadButton({ onUpload }) {
+  const [uploading, setUploading] = useState(false);
+
+  async function handleFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      await onUpload(file);
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  }
+
+  return (
+    <label className="upload-btn small">
+      {uploading ? 'Lädt hoch...' : 'Fertiges Video hochladen'}
+      <input type="file" accept="video/*" onChange={handleFile} disabled={uploading} hidden />
+    </label>
+  );
+}
+
+// Verwaltung der Bewegungs-Video-Bibliothek + aktuelle Trend-Rezepte.
+// Das ist das "Drumherum", das den manuellen Face-Swap-Schritt in Higgsfields
+// Web-Oberflaeche vorbereitet: welches Bewegungs-Video, welcher Trend-Rahmen.
+function LibraryView({ user, motionVideos, trends, trendsRefreshing, onUploadMotionVideo, onDeleteMotionVideo, onRefreshTrends }) {
+  const [file, setFile] = useState(null);
+  const [name, setName] = useState('');
+  const [styleTag, setStyleTag] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!file || !styleTag.trim()) return;
+    setUploading(true);
+    setError('');
+    try {
+      await onUploadMotionVideo(file, name.trim() || file.name, styleTag.trim());
+      setFile(null);
+      setName('');
+      setStyleTag('');
+      e.target.reset();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <main className="main-content">
+      <div className="content-header">
+        <div>
+          <h2>Bewegungs-Videos</h2>
+          <p className="muted">
+            Vorlagen fuer den manuellen Face-Swap in Higgsfield &middot; {motionVideos.length} Video(s) in der Bibliothek
+          </p>
+        </div>
+      </div>
+
+      {user.role === 'OWNER' && (
+        <form className="motion-upload-form" onSubmit={handleSubmit}>
+          <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files[0])} required />
+          <input placeholder="Name (optional)" value={name} onChange={(e) => setName(e.target.value)} />
+          <input
+            placeholder="Stil, z.B. Tanz, GRWM, Walk"
+            value={styleTag}
+            onChange={(e) => setStyleTag(e.target.value)}
+            required
+          />
+          <button type="submit" disabled={uploading}>
+            {uploading ? 'Wird hochgeladen...' : '+ Video hochladen'}
+          </button>
+        </form>
+      )}
+      {error && <div className="error-box">{error}</div>}
+
+      <div className="motion-grid">
+        {motionVideos.length === 0 && (
+          <div className="empty-hint">Noch keine Bewegungs-Videos hochgeladen.</div>
+        )}
+        {motionVideos.map((v) => (
+          <div className="motion-card" key={v.id}>
+            <video src={`${API_URL}/files/${v.file_path}`} controls preload="metadata" />
+            <div className="motion-info">
+              <div className="motion-name">{v.name}</div>
+              <div className="motion-tag">{v.style_tag}</div>
+            </div>
+            {user.role === 'OWNER' && (
+              <button className="danger" onClick={() => onDeleteMotionVideo(v.id)}>
+                Löschen
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="content-header" style={{ marginTop: '2.5rem' }}>
+        <div>
+          <h2>Aktuelle Trend-Rezepte</h2>
+          <p className="muted">{trends.length} aktive Rezept(e) fuer Sound, Hook &amp; Schnitttempo</p>
+        </div>
+        {user.role === 'OWNER' && (
+          <button onClick={onRefreshTrends} disabled={trendsRefreshing}>
+            {trendsRefreshing ? 'Wird recherchiert...' : 'Trends jetzt aktualisieren'}
+          </button>
+        )}
+      </div>
+      <div className="trend-grid">
+        {trends.length === 0 && (
+          <div className="empty-hint">
+            Noch keine Trend-Rezepte.{' '}
+            {user.role === 'OWNER' ? 'Klick oben auf "Trends jetzt aktualisieren".' : ''}
+          </div>
+        )}
+        {trends.map((t) => (
+          <div className="trend-card" key={t.id}>
+            <div className="trend-style">{t.style_name}</div>
+            <div className="trend-desc">{t.description}</div>
+            {t.audio_suggestion && <div className="trend-meta">Sound: {t.audio_suggestion}</div>}
+            {t.hook_suggestion && <div className="trend-meta">Hook: {t.hook_suggestion}</div>}
+            {t.cut_pace && <div className="trend-meta">Tempo: {t.cut_pace}</div>}
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}
+
 function Dashboard({ user, onLogout }) {
+  const [view, setView] = useState('creators'); // 'creators' | 'library'
   const [creators, setCreators] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [images, setImages] = useState([]);
   const [reels, setReels] = useState([]);
+  const [motionVideos, setMotionVideos] = useState([]);
+  const [trends, setTrends] = useState([]);
+  const [trendsRefreshing, setTrendsRefreshing] = useState(false);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [regeneratingId, setRegeneratingId] = useState(null);
+  const [assigningId, setAssigningId] = useState(null);
   const [error, setError] = useState('');
 
   const loadCreators = useCallback(async () => {
@@ -204,23 +340,20 @@ function Dashboard({ user, onLogout }) {
     setReels(reelList);
   }, []);
 
+  const loadLibrary = useCallback(async () => {
+    const [videos, recipes] = await Promise.all([api.listMotionVideos(), api.listTrends()]);
+    setMotionVideos(videos);
+    setTrends(recipes);
+  }, []);
+
   useEffect(() => {
     loadCreators().catch((err) => setError(err.message));
+    loadLibrary().catch((err) => setError(err.message));
   }, []);
 
   useEffect(() => {
     if (selectedId) loadCreatorData(selectedId).catch((err) => setError(err.message));
   }, [selectedId, loadCreatorData]);
-
-  // Reels alle 8 Sekunden neu laden, solange welche noch "GENERATING" sind
-  useEffect(() => {
-    const hasPending = reels.some((r) => r.status === 'GENERATING');
-    if (!hasPending || !selectedId) return;
-    const interval = setInterval(() => {
-      loadCreatorData(selectedId).catch(() => {});
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [reels, selectedId, loadCreatorData]);
 
   async function handleCreateCreator(name) {
     await api.createCreator(name);
@@ -235,7 +368,7 @@ function Dashboard({ user, onLogout }) {
     try {
       const img = await api.uploadImage(selectedId, file);
       await loadCreatorData(selectedId);
-      await api.generateReel(selectedId, img.id);
+      await api.assignReel(selectedId, img.id);
       await loadCreatorData(selectedId);
       await loadCreators();
     } catch (err) {
@@ -246,17 +379,28 @@ function Dashboard({ user, onLogout }) {
     }
   }
 
-  async function handleRegenerate(img) {
-    setRegeneratingId(img.id);
+  async function handleAssign(img) {
+    setAssigningId(img.id);
     setError('');
     try {
-      await api.generateReel(selectedId, img.id);
+      await api.assignReel(selectedId, img.id);
       await loadCreatorData(selectedId);
       await loadCreators();
     } catch (err) {
       setError(err.message);
     } finally {
-      setRegeneratingId(null);
+      setAssigningId(null);
+    }
+  }
+
+  async function handleUploadFinished(reel, file) {
+    setError('');
+    try {
+      await api.uploadFinishedReel(selectedId, reel.id, file);
+      await loadCreatorData(selectedId);
+      await loadCreators();
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -279,13 +423,37 @@ function Dashboard({ user, onLogout }) {
   }
 
   async function handleDelete(reel) {
-    if (!window.confirm('Dieses Reel wirklich l\u00f6schen? Das kann nicht r\u00fcckg\u00e4ngig gemacht werden.')) return;
+    if (!window.confirm('Dieses Reel wirklich löschen? Das kann nicht rückgängig gemacht werden.')) return;
     try {
       await api.deleteReel(selectedId, reel.id);
       await loadCreatorData(selectedId);
       await loadCreators();
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function handleUploadMotionVideo(file, name, styleTag) {
+    await api.uploadMotionVideo(file, name, styleTag);
+    await loadLibrary();
+  }
+
+  async function handleDeleteMotionVideo(id) {
+    if (!window.confirm('Dieses Bewegungs-Video wirklich löschen?')) return;
+    await api.deleteMotionVideo(id);
+    await loadLibrary();
+  }
+
+  async function handleRefreshTrends() {
+    setTrendsRefreshing(true);
+    setError('');
+    try {
+      const recipes = await api.refreshTrends();
+      setTrends(recipes);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setTrendsRefreshing(false);
     }
   }
 
@@ -302,6 +470,14 @@ function Dashboard({ user, onLogout }) {
             <div className="brand-sub">Content Studio</div>
           </div>
         </div>
+        <nav className="view-switch">
+          <button className={view === 'creators' ? 'active' : ''} onClick={() => setView('creators')}>
+            Creators
+          </button>
+          <button className={view === 'library' ? 'active' : ''} onClick={() => setView('library')}>
+            Bewegungs-Videos &amp; Trends
+          </button>
+        </nav>
         <div className="topbar-right">
           <span className="user-chip">
             {user.name} · {user.role === 'OWNER' ? 'Owner' : 'Mitarbeiter'}
@@ -317,119 +493,146 @@ function Dashboard({ user, onLogout }) {
         </div>
       </header>
 
-      <div className="app-body">
-        <CreatorSidebar
-          creators={creators}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onCreate={handleCreateCreator}
-          isOwner={user.role === 'OWNER'}
-        />
+      {error && <div className="error-box top-level">{error}</div>}
 
-        <main className="main-content">
-          {error && <div className="error-box">{error}</div>}
+      {view === 'library' ? (
+        <div className="app-body">
+          <LibraryView
+            user={user}
+            motionVideos={motionVideos}
+            trends={trends}
+            trendsRefreshing={trendsRefreshing}
+            onUploadMotionVideo={handleUploadMotionVideo}
+            onDeleteMotionVideo={handleDeleteMotionVideo}
+            onRefreshTrends={handleRefreshTrends}
+          />
+        </div>
+      ) : (
+        <div className="app-body">
+          <CreatorSidebar
+            creators={creators}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onCreate={handleCreateCreator}
+            isOwner={user.role === 'OWNER'}
+          />
 
-          {selectedCreator ? (
-            <>
-              <div className="content-header">
-                <div>
-                  <h2>{selectedCreator.name}</h2>
-                  <p className="muted">
-                    {images.length} Bilder · {reels.filter((r) => r.status === 'DONE').length} fertige Reels
-                  </p>
+          <main className="main-content">
+            {selectedCreator ? (
+              <>
+                <div className="content-header">
+                  <div>
+                    <h2>{selectedCreator.name}</h2>
+                    <p className="muted">
+                      {images.length} Bilder · {reels.filter((r) => r.status === 'DONE').length} fertige Reels
+                    </p>
+                  </div>
+                  <label className="upload-btn">
+                    {uploading ? 'Lädt hoch...' : '+ Bild hochladen'}
+                    <input type="file" accept="image/*" onChange={handleUpload} disabled={uploading} hidden />
+                  </label>
                 </div>
-                <label className="upload-btn">
-                  {uploading ? 'L\u00e4dt hoch & generiert...' : '+ Bild hochladen'}
-                  <input type="file" accept="image/*" onChange={handleUpload} disabled={uploading} hidden />
-                </label>
-              </div>
 
-              <div className="section-label">Reels</div>
-              <div className="reel-grid">
-                {reels.length === 0 && (
-                  <div className="empty-hint">Noch keine Reels. Lad ein Bild hoch, um eins zu generieren.</div>
-                )}
-                {reels.map((reel) => (
-                  <div key={reel.id} className="reel-card">
-                    <div className="reel-thumb" style={{ background: selCol.bg, color: selCol.text }}>
-                      {reel.status === 'DONE' && (
-                        <video
-                          src={`${API_URL}/files/${reel.file_path}`}
-                          controls
-                          preload="metadata"
-                          title={reel.prompt_used || ''}
-                        />
-                      )}
-                      {reel.status === 'GENERATING' && <span className="spinner" />}
-                      {reel.status === 'FAILED' && '\u26a0'}
-                    </div>
-                    <div className="reel-info">
-                      <div className="reel-time-row">
-                        <div className="reel-time">{formatTime(reel.created_at)}</div>
+                <div className="section-label">Reels</div>
+                <div className="reel-grid">
+                  {reels.length === 0 && (
+                    <div className="empty-hint">Noch keine Reels. Lad ein Bild hoch, um eins zuzuweisen.</div>
+                  )}
+                  {reels.map((reel) => (
+                    <div key={reel.id} className="reel-card">
+                      <div className="reel-thumb" style={{ background: selCol.bg, color: selCol.text }}>
                         {reel.status === 'DONE' && (
-                          <button
-                            className={`downloaded-badge ${reel.downloaded ? 'yes' : 'no'}`}
-                            onClick={() => handleToggleDownloaded(reel)}
-                            title="Klicken zum Umschalten"
-                          >
-                            {reel.downloaded ? '\u2713 Heruntergeladen' : 'Nicht heruntergeladen'}
-                          </button>
+                          <video src={`${API_URL}/files/${reel.file_path}`} controls preload="metadata" />
+                        )}
+                        {reel.status === 'ASSIGNED' && reel.motion_video_path && (
+                          <video src={`${API_URL}/files/${reel.motion_video_path}`} controls preload="metadata" muted />
+                        )}
+                        {reel.status === 'FAILED' && '⚠'}
+                      </div>
+                      <div className="reel-info">
+                        <div className="reel-time-row">
+                          <div className="reel-time">{formatTime(reel.created_at)}</div>
+                          {reel.status === 'DONE' && (
+                            <button
+                              className={`downloaded-badge ${reel.downloaded ? 'yes' : 'no'}`}
+                              onClick={() => handleToggleDownloaded(reel)}
+                              title="Klicken zum Umschalten"
+                            >
+                              {reel.downloaded ? '✓ Heruntergeladen' : 'Nicht heruntergeladen'}
+                            </button>
+                          )}
+                        </div>
+
+                        {reel.status === 'ASSIGNED' && (
+                          <div className="recipe-box">
+                            <div className="recipe-title">
+                              Bewegungs-Video: {reel.motion_video_name || 'unbenannt'}{' '}
+                              {reel.motion_video_style && <span className="motion-tag">{reel.motion_video_style}</span>}
+                            </div>
+                            {reel.recipe_snapshot && (
+                              <pre className="recipe-text">{reel.recipe_snapshot}</pre>
+                            )}
+                            <p className="muted small">
+                              Face-Swap manuell in Higgsfield machen, dann fertiges Video hier hochladen.
+                            </p>
+                            <ReelUploadButton onUpload={(file) => handleUploadFinished(reel, file)} />
+                          </div>
+                        )}
+
+                        {reel.status === 'DONE' && (
+                          <div className="reel-actions">
+                            <button onClick={() => handleDownload(reel)}>Download</button>
+                            {user.role === 'OWNER' && (
+                              <button className="danger" onClick={() => handleDelete(reel)}>
+                                Löschen
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {reel.status === 'FAILED' && (
+                          <div className="reel-actions">
+                            <span className="status-pill error" title={reel.error_message}>
+                              Fehlgeschlagen
+                            </span>
+                            {user.role === 'OWNER' && (
+                              <button className="danger" onClick={() => handleDelete(reel)}>
+                                Löschen
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
-                      {reel.status === 'DONE' && (
-                        <div className="reel-actions">
-                          <button onClick={() => handleDownload(reel)}>Download</button>
-                          {user.role === 'OWNER' && (
-                            <button className="danger" onClick={() => handleDelete(reel)}>
-                              Löschen
-                            </button>
-                          )}
-                        </div>
-                      )}
-                      {reel.status === 'GENERATING' && <span className="status-pill">Wird generiert...</span>}
-                      {reel.status === 'FAILED' && (
-                        <div className="reel-actions">
-                          <span className="status-pill error" title={reel.error_message}>
-                            Fehlgeschlagen
-                          </span>
-                          {user.role === 'OWNER' && (
-                            <button className="danger" onClick={() => handleDelete(reel)}>
-                              Löschen
-                            </button>
-                          )}
-                        </div>
-                      )}
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
 
-              <div className="section-label">Quellbilder</div>
-              <div className="image-grid">
-                {images.map((img) => (
-                  <div className="image-thumb" key={img.id}>
-                    <img src={`${API_URL}/files/${img.file_path}`} alt="" />
-                    <button
-                      className="regen-btn"
-                      onClick={() => handleRegenerate(img)}
-                      disabled={regeneratingId === img.id}
-                      title="Weiteres Reel aus diesem Bild generieren"
-                    >
-                      {regeneratingId === img.id ? '...' : '+ Reel'}
-                    </button>
-                  </div>
-                ))}
+                <div className="section-label">Quellbilder</div>
+                <div className="image-grid">
+                  {images.map((img) => (
+                    <div className="image-thumb" key={img.id}>
+                      <img src={`${API_URL}/files/${img.file_path}`} alt="" />
+                      <button
+                        className="regen-btn"
+                        onClick={() => handleAssign(img)}
+                        disabled={assigningId === img.id}
+                        title="Weiteres Reel aus diesem Bild zuweisen"
+                      >
+                        {assigningId === img.id ? '...' : '+ Reel'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="empty-state">
+                {user.role === 'OWNER'
+                  ? 'Leg links einen ersten Creator-Ordner an, um loszulegen.'
+                  : 'Noch kein Creator-Ordner vorhanden. Bitte den Owner kontaktieren.'}
               </div>
-            </>
-          ) : (
-            <div className="empty-state">
-              {user.role === 'OWNER'
-                ? 'Leg links einen ersten Creator-Ordner an, um loszulegen.'
-                : 'Noch kein Creator-Ordner vorhanden. Bitte den Owner kontaktieren.'}
-            </div>
-          )}
-        </main>
-      </div>
+            )}
+          </main>
+        </div>
+      )}
 
       {showEmployeeModal && (
         <EmployeeModal
