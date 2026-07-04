@@ -573,8 +573,28 @@ function Dashboard({ user, onLogout }) {
                               <pre className="recipe-text">{reel.recipe_snapshot}</pre>
                             )}
                             <p className="muted small">
-                              Face-Swap manuell in Higgsfield machen, dann fertiges Video hier hochladen.
+                              1. Beide Dateien herunterladen &middot; 2. Face-Swap in Higgsfield machen &middot; 3. Ergebnis hier hochladen.
                             </p>
+                            <div className="reel-actions">
+                              {reel.motion_video_path && (
+                                <a
+                                  className="download-link"
+                                  href={`${API_URL}/files/${reel.motion_video_path}`}
+                                  download
+                                >
+                                  Bewegungs-Video laden
+                                </a>
+                              )}
+                              {reel.source_image_path && (
+                                <a
+                                  className="download-link"
+                                  href={`${API_URL}/files/${reel.source_image_path}`}
+                                  download
+                                >
+                                  Gesicht/Bild laden
+                                </a>
+                              )}
+                            </div>
                             <ReelUploadButton onUpload={(file) => handleUploadFinished(reel, file)} />
                           </div>
                         )}

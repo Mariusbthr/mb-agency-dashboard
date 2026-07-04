@@ -650,6 +650,18 @@ button.secondary {
   margin: 0;
 }
 
+.download-link {
+  flex: 1;
+  text-align: center;
+  background: transparent;
+  border: 1px solid #3a362f;
+  color: #f2efe9;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
 .upload-btn.small {
   background: #7f77dd;
   color: #fff;
